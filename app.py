@@ -14,7 +14,12 @@ def load_json_model_v2(raw):
 
 model = load_json_model_v2(Path(__file__).with_name('model.json').read_text(encoding='utf-8'))
 metrics = model['metrics']
-a,b,c=st.tabs(['Message analysis','Model evaluation','Methodology'])
+from email import policy
+from email.parser import BytesParser
+from email.utils import parseaddr
+from urllib.parse import urlsplit
+import re
+a,b,c,d=st.tabs(['Message analysis','Model evaluation','Methodology','Email file investigation'])
 with a:
     subject=st.text_input('Subject','Aviso de seguridad')
     body=st.text_area('Email body','Verifique su cuenta para evitar el bloqueo.',height=180)
@@ -33,3 +38,49 @@ with b:
     st.caption(f"Training: {metrics['train']} • Held-out test: {metrics['test']}")
 with c:
     st.markdown('SpaPhish corpus: https://doi.org/10.17632/hz2d6gz7pc.5\n\nSubject and body only; normalized duplicate removal; stratified 80/20 split; five-fold cross-validation on training data. No external or English validation. Related campaigns may occur across partitions. Scores are not calibrated.')
+
+with d:
+    st.subheader('Inspect an email file')
+    st.caption('Offline inspection only. Links and attachments are never opened or executed.')
+    uploaded=st.file_uploader('Synthetic email (.eml)',type=['eml'])
+    if uploaded:
+        raw=uploaded.getvalue()
+        if len(raw)>2_000_000:
+            st.error('Maximum file size: 2 MB.')
+        else:
+            try:
+                msg=BytesParser(policy=policy.default).parsebytes(raw)
+                sender=str(msg.get('From',''))
+                reply=str(msg.get('Reply-To',''))
+                subject=str(msg.get('Subject',''))
+                part=msg.get_body(preferencelist=('plain','html'))
+                body=part.get_content() if part else ''
+                if not isinstance(body,str): body=''
+                st.write({'From':sender,'Reply-To':reply,'Subject':subject,'Date':str(msg.get('Date',''))})
+                def domain(address):
+                    return parseaddr(address)[1].rpartition('@')[2].lower()
+                if domain(sender) and domain(reply) and domain(sender)!=domain(reply):
+                    st.warning('From and Reply-To domains differ. Review the context.')
+                st.caption('Header claims are not independently authenticated.')
+                st.text(str(msg.get('Authentication-Results','Not supplied')))
+                links=sorted(set(re.findall(r'https?://[^\s<>"\']+',body,re.I)))
+                st.subheader('Extracted URLs')
+                rows=[]
+                for link in links[:100]:
+                    try:
+                        host=urlsplit(link).hostname or ''
+                    except ValueError:
+                        host='Invalid URL'
+                    rows.append({'URL (not visited)':link,'Host':host})
+                st.dataframe(rows,hide_index=True)
+                st.subheader('Attachments (metadata only)')
+                st.dataframe([{'Filename':p.get_filename() or '(unnamed)','Type':p.get_content_type()} for p in msg.iter_attachments()],hide_index=True)
+                st.text_area('Extracted body (not rendered)',body[:20000],height=180,disabled=True)
+                if (subject+body).strip():
+                    result=classify(model,subject+' '+body[:20000])
+                    st.metric('Text model prediction',result['label'].title())
+                    st.metric('Uncalibrated phishing score',f"{result['phishing_score']:.1%}")
+                    if not result['matched_features']: st.warning('No known features; prediction is not informative.')
+                st.caption('Header and URL observations are separate from the text classifier. HTML-only messages may contain markup; no reputation or DNS checks are performed.')
+            except (ValueError,TypeError,LookupError,UnicodeError) as exc:
+                st.error('Unable to parse this email file.')
