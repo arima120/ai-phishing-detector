@@ -55,3 +55,14 @@ python train_model.py "Spaphish dataset - DiB.csv"
 The held-out test is from the same corpus; related campaigns may cross partitions. No external, temporal or English evaluation has been performed. Scores are not calibrated probabilities of an attack. Twelve phishing messages were missed in the held-out test. Use synthetic messages in the public demo and never rely on this prototype alone for security decisions.
 
 AI-assisted learning project.
+
+## Application preview
+
+### Message analysis
+![Message analysis](phishing-analysis.png)
+
+### Model evaluation
+![Model evaluation](phishing-evaluation.png)
+
+### Methodology
+![Methodology](phishing-methodology.png)
