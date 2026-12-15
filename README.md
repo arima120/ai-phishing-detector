@@ -1,5 +1,9 @@
 # AI Phishing Detector
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://arima120-ai-phishing-detector.streamlit.app/)
+
+Try the interactive application in your browser. Use synthetic data only.
+
 ![Python](https://img.shields.io/badge/Python-3.11-blue) ![ML](https://img.shields.io/badge/ML-scikit--learn-orange)
 
 An educational text classification prototype using TF-IDF and logistic regression to flag potentially suspicious messages.
