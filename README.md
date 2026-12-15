@@ -1,37 +1,57 @@
-# AI Phishing Detector
+# AI Phishing Detector 2.0
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://arima120-ai-phishing-detector.streamlit.app/)
-
-Try the interactive application in your browser. Use synthetic data only.
-
 ![Python](https://img.shields.io/badge/Python-3.11-blue) ![ML](https://img.shields.io/badge/ML-scikit--learn-orange)
 
-An educational text classification prototype using TF-IDF and logistic regression to flag potentially suspicious messages.
+An educational Spanish-language email phishing classifier with an interactive Streamlit dashboard, reproducible model training and held-out evaluation.
 
-## Run
+## Features
+- Subject and body classification with TF-IDF and logistic regression.
+- Model score and warning for messages without known features.
+- Evaluation dashboard with confusion matrix and cross-validation comparison.
+- JSON model parameters for inference without pickle.
+
+## Dataset and methodology
+Source: [SpaPhish dataset, Mendeley Data](https://doi.org/10.17632/hz2d6gz7pc.5). Cite the original dataset and its authors using the linked record. Original emails are not included in this repository.
+
+Only subject and body are used as features. Normalized exact duplicates are removed. A stratified 80/20 split (seed 42) reserves 279 emails for testing; five-fold cross-validation on the 1,116 training emails compares logistic regression and multinomial Naive Bayes. TF-IDF is fitted inside each training fold.
+
+| Model | Training CV F1 |
+|---|---:|
+| Logistic regression | 93.19% |
+| Multinomial Naive Bayes | 90.22% |
+
+## Held-out evaluation
+| Metric | Value |
+|---|---:|
+| Accuracy | 94.98% |
+| Phishing precision | 98.53% |
+| Phishing recall | 91.78% |
+| Phishing F1 | 95.04% |
+
+Confusion matrix (rows actual, columns predicted):
+
+| | Legitimate | Phishing |
+|---|---:|---:|
+| Legitimate | 131 | 2 |
+| Phishing | 12 | 134 |
+
+## Run locally
 ```bash
 python -m pip install -r requirements.txt
-python detector.py "urgent verify your account password now"
+python detector.py "Verifique su cuenta para evitar el bloqueo"
 python -m unittest -v
-```
-
-## Pipeline
-Text → TF-IDF features → logistic regression → label and model score.
-
-## Limitations
-The training set contains only 12 synthetic examples. No independent evaluation has been performed; scores are not calibrated risk probabilities. This is a demonstration, not a production phishing filter. Never use it as the sole basis for security decisions.
-
-AI-assisted learning project.
-
-## Interactive web demo
-
-```bash
-python -m pip install -r requirements-ui.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit. The interface runs locally; it is not a hosted service.
+## Reproduce training
+Download the CSV from the original dataset record, then run:
+```bash
+python -m pip install pandas scikit-learn
+python train_model.py "Spaphish dataset - DiB.csv"
+```
 
-## Application preview
+## Limitations
+The held-out test is from the same corpus; related campaigns may cross partitions. No external, temporal or English evaluation has been performed. Scores are not calibrated probabilities of an attack. Twelve phishing messages were missed in the held-out test. Use synthetic messages in the public demo and never rely on this prototype alone for security decisions.
 
-![Screenshot of ai phishing detector](ai-phishing-detector.png)
+AI-assisted learning project.
