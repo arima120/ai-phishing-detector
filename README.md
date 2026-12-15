@@ -31,3 +31,7 @@ python -m streamlit run app.py
 ```
 
 Open the local URL printed by Streamlit. The interface runs locally; it is not a hosted service.
+
+## Application preview
+
+![Screenshot of ai phishing detector](ai-phishing-detector.png)
