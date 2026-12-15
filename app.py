@@ -4,9 +4,15 @@ st.set_page_config(page_title='AI Phishing Detector',page_icon='🛡️',layout=
 st.title('AI Phishing Detector 2.0')
 st.caption('Spanish email classification • TF-IDF + logistic regression')
 st.warning('Educational prototype. Use synthetic messages only. Never rely on this tool alone for security decisions.')
+import json
+from pathlib import Path
+
 @st.cache_resource
-def get_model(): return train()
-model=get_model(); metrics=model['metrics']
+def load_json_model_v2(raw):
+    return json.loads(raw)
+
+model = load_json_model_v2(Path(__file__).with_name('model.json').read_text(encoding='utf-8'))
+metrics = model['metrics']
 a,b,c=st.tabs(['Message analysis','Model evaluation','Methodology'])
 with a:
     subject=st.text_input('Subject','Aviso de seguridad')
