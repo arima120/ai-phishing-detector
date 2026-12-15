@@ -1,34 +1,19 @@
-import argparse
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-
-TRAINING = [
-    ("urgent verify your account password now", 1),
-    ("claim your prize click this link", 1),
-    ("account suspended confirm credentials immediately", 1),
-    ("unexpected payment verify bank details", 1),
-    ("reset password to avoid account closure", 1),
-    ("urgent invoice open attachment to claim refund", 1),
-    ("team meeting scheduled for tomorrow", 0),
-    ("please review the project notes", 0),
-    ("lunch reservation confirmed for Friday", 0),
-    ("weekly report is ready for discussion", 0),
-    ("thanks for attending the workshop", 0),
-    ("your library book is due next week", 0),
-]
+import json, math, re, argparse
+from pathlib import Path
+from collections import Counter
 
 def train():
-    texts, labels = zip(*TRAINING)
-    model = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(random_state=42))
-    return model.fit(texts, labels)
+    return json.loads(Path(__file__).with_name('model.json').read_text(encoding='utf-8'))
 
-def classify(model, message):
-    return {"label": "phishing" if model.predict([message])[0] else "legitimate",
-            "phishing_score": float(model.predict_proba([message])[0][1])}
+def classify(model,message):
+    tokens=re.findall(r'(?u)\b\w\w+\b',message.lower())
+    terms=tokens+[' '.join(pair) for pair in zip(tokens,tokens[1:])]
+    counts=Counter(model['vocabulary'][t] for t in terms if t in model['vocabulary'])
+    values={i:n*model['idf'][i] for i,n in counts.items()}
+    norm=math.sqrt(sum(v*v for v in values.values())) or 1
+    score=model['bias']+sum(v/norm*model['weights'][i] for i,v in values.items())
+    p=1/(1+math.exp(-max(-700,min(700,score))))
+    return {'label':'phishing' if p>=.5 else 'legitimate','phishing_score':p,'matched_features':len(values)}
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("message")
-    args = parser.parse_args()
-    print(classify(train(), args.message))
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('message');print(classify(train(),parser.parse_args().message))
