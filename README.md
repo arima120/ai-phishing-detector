@@ -18,3 +18,12 @@ Text → TF-IDF features → logistic regression → label and model score.
 The training set contains only 12 synthetic examples. No independent evaluation has been performed; scores are not calibrated risk probabilities. This is a demonstration, not a production phishing filter. Never use it as the sole basis for security decisions.
 
 AI-assisted learning project.
+
+## Interactive web demo
+
+```bash
+python -m pip install -r requirements-ui.txt
+python -m streamlit run app.py
+```
+
+Open the local URL printed by Streamlit. The interface runs locally; it is not a hosted service.
