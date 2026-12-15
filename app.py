@@ -1,6 +1,7 @@
 import streamlit as st
 from detector import train, classify
 st.set_page_config(page_title='AI Phishing Detector',page_icon='🛡️',layout='wide')
+st.markdown("**SOC Toolkit** · [Incident Operations](https://cyber-incident-management-api-rbkq.onrender.com/) · [Log analyzer](https://arima120-security-log-analyzer.streamlit.app/) · [Portfolio](https://github.com/arima120)")
 st.title('AI Phishing Detector 2.0')
 st.caption('Spanish email classification • TF-IDF + logistic regression')
 st.warning('Educational prototype. Use synthetic messages only. Never rely on this tool alone for security decisions.')
