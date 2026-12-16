@@ -1,37 +1,75 @@
 import unittest
-from detector import train,classify
-class TestDetector(unittest.TestCase):
-    def test_score(self):
-        r=classify(train(),'Aviso de seguridad de su cuenta')
-        self.assertIn(r['label'],['phishing','legitimate']);self.assertTrue(0<=r['phishing_score']<=1)
-    def test_empty(self): self.assertEqual(classify(train(),'')['matched_features'],0)
-    def test_metrics(self):
-        m=train()['metrics'];self.assertEqual(sum(map(sum,m['matrix'])),m['test'])
+import pandas as pd
+from train_model import load_dataset
+from eml_inspector import inspect_email
 
-    def test_case_insensitive(self):
-        m=train()
-        self.assertEqual(classify(m,"Aviso de seguridad"),classify(m,"AVISO DE SEGURIDAD"))
 
-    def test_unknown_features(self):
-        m=train()
-        r=classify(m,"zzqxvvunknownfeature")
-        self.assertEqual(r["matched_features"],0)
-        self.assertEqual(r,classify(m,""))
+class DatasetValidationTests(unittest.TestCase):
+    def frame(self):
+        return pd.DataFrame({
+            "subject": [f"subject {i}" for i in range(10)],
+            "body": [f"body {i}" for i in range(10)],
+            "Label": [0] * 5 + [1] * 5
+        })
 
-    def test_model_dimensions(self):
-        m=train()
-        self.assertEqual(len(m["idf"]),len(m["weights"]))
-        self.assertEqual(set(m["vocabulary"].values()),set(range(len(m["idf"]))))
+    def test_valid_dataset(self):
+        self.assertEqual(len(load_dataset(self.frame())), 10)
 
-    def test_report_consistency(self):
-        m=train()["metrics"]
-        (tn,fp),(fn,tp)=m["matrix"]
-        report=m["report"]
-        self.assertAlmostEqual(report["accuracy"],(tn+tp)/(tn+fp+fn+tp))
-        self.assertAlmostEqual(report["1"]["precision"],tp/(tp+fp))
-        self.assertAlmostEqual(report["1"]["recall"],tp/(tp+fn))
-        self.assertAlmostEqual(report["1"]["f1-score"],2*tp/(2*tp+fp+fn))
+    def test_missing_columns(self):
+        with self.assertRaisesRegex(ValueError, "missing required columns"):
+            load_dataset(pd.DataFrame({"subject": ["a"], "Label": [0]}))
 
-    def test_long_message(self):
-        r=classify(train(),"Verifique su cuenta "*1000)
-        self.assertTrue(0<=r["phishing_score"]<=1)
+    def test_invalid_labels(self):
+        df = self.frame()
+        df.loc[0, "Label"] = 2
+        with self.assertRaisesRegex(ValueError, "only the two classes"):
+            load_dataset(df)
+
+    def test_missing_label(self):
+        df = self.frame()
+        df.loc[0, "Label"] = None
+        with self.assertRaisesRegex(ValueError, "without missing"):
+            load_dataset(df)
+
+    def test_too_few_examples(self):
+        df = self.frame().iloc[:8].copy()
+        with self.assertRaisesRegex(ValueError, "At least five"):
+            load_dataset(df)
+
+    def test_empty_text_removed(self):
+        df = self.frame()
+        df.loc[0, ["subject", "body"]] = ["", ""]
+        self.assertEqual(len(load_dataset(df)), 9)
+
+
+class EmailInspectionTests(unittest.TestCase):
+    def test_extracts_headers_body_and_url(self):
+        raw = b"From: Security <alerts@example.com>\nSubject: Verify account\nContent-Type: text/plain; charset=utf-8\n\nVisit https://example.test/login"
+        result = inspect_email(raw)
+        self.assertEqual(result["subject"], "Verify account")
+        self.assertEqual(result["urls"][0]["host"], "example.test")
+        self.assertFalse(result["sender_reply_mismatch"])
+
+    def test_detects_reply_to_mismatch(self):
+        raw = b"From: Security <alerts@example.com>\nReply-To: attacker@other.test\nContent-Type: text/plain\n\nMessage"
+        self.assertTrue(inspect_email(raw)["sender_reply_mismatch"])
+
+    def test_attachment_metadata_only(self):
+        raw = (b"From: sender@example.com\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=x\n\n"
+               b"--x\nContent-Type: text/plain\n\nHello\n"
+               b"--x\nContent-Type: application/octet-stream\nContent-Disposition: attachment; filename=sample.bin\n\nabc\n--x--")
+        result = inspect_email(raw)
+        self.assertEqual(result["attachments"][0]["filename"], "sample.bin")
+        self.assertEqual(result["attachments"][0]["type"], "application/octet-stream")
+
+    def test_rejects_oversized_file(self):
+        with self.assertRaisesRegex(ValueError, "2 MB"):
+            inspect_email(b"x" * 2_000_001)
+
+    def test_rejects_non_bytes(self):
+        with self.assertRaises(TypeError):
+            inspect_email("not bytes")
+
+
+if __name__ == "__main__":
+    unittest.main()
