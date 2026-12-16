@@ -25,7 +25,7 @@ def inspect_email(raw):
 
     sender_domain = domain(sender)
     reply_domain = domain(reply_to)
-    links = sorted(set(re.findall(r'https?://[^\\s<>"\\']+', body, re.I)))
+    links = sorted(set(re.findall(r'https?://[^\s<>"\\']+', body, re.I)))
     urls = []
     for link in links[:100]:
         try:
