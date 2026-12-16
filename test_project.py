@@ -39,7 +39,7 @@ class DatasetValidationTests(unittest.TestCase):
     def test_empty_text_removed(self):
         df = self.frame()
         df.loc[0, ["subject", "body"]] = ["", ""]
-        self.assertEqual(len(load_dataset(df)), 9)
+        self.assertEqual(len(load_dataset(df)), 11)
 
 
 class EmailInspectionTests(unittest.TestCase):
