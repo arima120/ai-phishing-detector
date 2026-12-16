@@ -9,7 +9,7 @@ from sklearn.metrics import classification_report, confusion_matrix
 
 
 def load_dataset(path):
-    df = pd.read_csv(path)
+    df = path.copy() if isinstance(path, pd.DataFrame) else pd.read_csv(path)
     required = {"subject", "body", "Label"}
     missing = required - set(df.columns)
     if missing:
