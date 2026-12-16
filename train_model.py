@@ -20,7 +20,7 @@ def load_dataset(path):
         raise ValueError("Label must contain only the two classes 0 and 1, without missing values.")
 
     df["text"] = (df["subject"].fillna("").astype(str) + " " + df["body"].fillna("").astype(str)).str.strip()
-    df["key"] = df["text"].str.lower().str.replace(r"\\s+", " ", regex=True)
+    df["key"] = df["text"].str.lower().str.replace(r"\s+", " ", regex=True)
     df = df[df.key.ne("")].drop_duplicates("key", keep=False)
 
     counts = df["Label"].value_counts()
