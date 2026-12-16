@@ -7,13 +7,13 @@ from eml_inspector import inspect_email
 class DatasetValidationTests(unittest.TestCase):
     def frame(self):
         return pd.DataFrame({
-            "subject": [f"subject {i}" for i in range(10)],
-            "body": [f"body {i}" for i in range(10)],
-            "Label": [0] * 5 + [1] * 5
+            "subject": [f"subject {i}" for i in range(12)],
+            "body": [f"body {i}" for i in range(12)],
+            "Label": [0] * 6 + [1] * 6
         })
 
     def test_valid_dataset(self):
-        self.assertEqual(len(load_dataset(self.frame())), 10)
+        self.assertEqual(len(load_dataset(self.frame())), 12)
 
     def test_missing_columns(self):
         with self.assertRaisesRegex(ValueError, "missing required columns"):
@@ -32,7 +32,7 @@ class DatasetValidationTests(unittest.TestCase):
             load_dataset(df)
 
     def test_too_few_examples(self):
-        df = self.frame().iloc[:8].copy()
+        df = pd.concat([self.frame().iloc[:4], self.frame().iloc[6:10]], ignore_index=True)
         with self.assertRaisesRegex(ValueError, "At least five"):
             load_dataset(df)
 
